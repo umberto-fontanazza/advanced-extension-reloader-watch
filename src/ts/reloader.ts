@@ -147,39 +147,37 @@ export class Reloader {
     }: Options = {}): boolean => {
         let code_is_valid: boolean = false;
 
+        const check_if_manifest_json_is_valid = (): boolean => {
+            if (manifest_path === false) {
+                return true;
+            }
+            const manifest_path_absolute: string =
+                typeof manifest_path === 'string'
+                    ? path.normalize(manifest_path)
+                    : path.resolve(this.watch_dir, 'manifest.json');
+
+            const manifest_json: t.AnyRecord = fs.readJsonSync(manifest_path_absolute, {
+                throws: false,
+            });
+
+            if (manifest_json !== null) {
+                return true;
+            }
+
+            if (play_notifications) {
+                this.play_manifest_error_notification({ extension_id });
+            }
+
+            console.log(
+                redBright(
+                    '[Advanced Extension Reloader Watch 2 error] manifest.json is not valid. Extension was not reloaded.',
+                ),
+            );
+            return false;
+        };
+
         if (this.is_connected_to_advanced_extension_reloader) {
             this.reload_attempts = 0;
-
-            const check_if_manifest_json_is_valid = (): boolean => {
-                let manifest_json_is_valid_2: boolean = true;
-
-                if (manifest_path !== false) {
-                    const manifest_path_absolute: string =
-                        typeof manifest_path === 'string'
-                            ? path.normalize(manifest_path)
-                            : path.resolve(this.watch_dir, 'manifest.json');
-
-                    const manifest_json: t.AnyRecord = fs.readJsonSync(manifest_path_absolute, {
-                        throws: false,
-                    });
-
-                    manifest_json_is_valid_2 = manifest_json !== null;
-
-                    if (!manifest_json_is_valid_2) {
-                        if (play_notifications) {
-                            this.play_manifest_error_notification({ extension_id });
-                        }
-
-                        console.log(
-                            redBright(
-                                '[Advanced Extension Reloader Watch 2 error] manifest.json is not valid. Extension was not reloaded.',
-                            ),
-                        );
-                    }
-                }
-
-                return manifest_json_is_valid_2;
-            };
 
             const check_if_code_is_valid = ({
                 filetype,
